@@ -2,6 +2,8 @@
 
 A demo web app for a Gemini-powered parking marketplace in Indian cities: find organized parking near your destination, book it before you leave, and list idle space to earn from it.
 
+Dark theme only, with signage-style Barlow type.
+
 Next.js 15 (App Router) · TypeScript · Tailwind CSS · Leaflet + OpenStreetMap · Recharts · Framer Motion · Google Gemini
 
 ## Run
@@ -19,6 +21,8 @@ npm run typecheck && npm run build
 | `GEMINI_MODEL` | No | Model override (default `gemini-flash-latest`). |
 
 ## Features
+
+**Landing** (`/`): an interactive parking lot (tap a free bay), destination search and a host earnings estimate.
 
 **Renter** (`/?role=Renter`)
 - Map of facilities with price, spot count and EV badges; search by destination
@@ -54,7 +58,8 @@ Data is per browser, so roles share state only on the same device.
 
 ```
 src/app/          pages, API routes (gemini-price, gemini-demand)
-src/components/   renter, host, admin and shared UI
+src/components/   landing, renter, host, admin and shared UI
+src/components/ui/  spotlight card and count-up effects
 src/lib/          browser store, bookings, listings, geo, Gemini client
 src/data/         seeded facilities and demand grid
 ```
