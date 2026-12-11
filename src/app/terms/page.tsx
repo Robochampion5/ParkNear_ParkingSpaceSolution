@@ -1,20 +1,20 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta http-equiv="refresh" content="0;url=/">
-  <title>Terms & Conditions | ParkNear</title>
-</head>
-<body>
-  <h1>Terms & Conditions — ParkNear</h1>
-  <p><strong>Effective:</strong> 20 September 2026.</p>
-  <h2>Bookings</h2>
-  <p>Reservations are confirmed on payment. Cancellations must be made at least 30 minutes before the window starts.</p>
-  <h2>Host Listings</h2>
-  <p>Hosts provide accurate capacity, pricing, and availability. ParkNear acts as a marketplace, not the parking operator.</p>
-  <h2>Liability</h2>
-  <p>ParkNear is not liable for vehicle damage, theft, or overstay disputes. Users agree to abide by local parking regulations.</p>
-  <h2>Contact</h2>
-  <p>Email: <a href="mailto:terms@parknnear.in">terms@parknnear.in</a> · Phone: <a href="tel:+919876543210">+91 98765 43210</a></p>
-</body>
-</html>
+import type { Metadata } from 'next';
+import LegalPage from '@/components/legal-page';
+
+export const metadata: Metadata = { title: 'Terms & Conditions | ParkNear' };
+
+export default function Terms() {
+  return (
+    <LegalPage
+      title="Terms & Conditions"
+      updated="11 December 2026"
+      sections={[
+        ['Bookings', 'Reservations are confirmed on payment. Cancellations must be made at least 30 minutes before the window starts.'],
+        ['Overstay', 'A 10-minute buffer follows each slot. Time past the buffer is billed per minute. Repeated overstays remove instant booking.'],
+        ['Host listings', 'Hosts must provide accurate capacity, pricing and availability. Three dishonoured slots in a rolling window suspend a listing pending review. ParkNear is a marketplace, not the parking operator.'],
+        ['Liability', 'ParkNear is not liable for vehicle damage, theft or overstay disputes. Users agree to follow local parking regulations.'],
+        ['Contact', 'terms@parknnear.in · +91 98765 43210'],
+      ]}
+    />
+  );
+}
