@@ -1,37 +1,28 @@
-import DemandHeatmap from '@/components/demand-heatmap';
-import { CityStats } from '@/components/city-stats';
-import { FlaggedQueue } from '@/components/flagged-queue';
-import { EarningsChart } from '@/components/earnings-chart';
-import { EmptyFlagged } from '@/components/empty-states';
+"use client";
+
+import DemandHeatmap from './demand-heatmap';
+import { CityStats } from './city-stats';
+import { FlaggedQueue } from './flagged-queue';
+import { EarningsChart } from './earnings-chart';
+import DemandAlert from './demand-alert';
+import AreaTable from './area-table';
 
 export default function AdminDashboard() {
   return (
-    <div className="space-y-8">
-      <div className="bg-card/50 rounded-xl p-6 border border-border/50">
-        <h2 className="text-2xl font-semibold mb-4">Admin Dashboard</h2>
-        <p className="text-muted-foreground">
-          Overview of parking demand, supply, and system health across the city.
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-semibold">Admin Dashboard</h2>
+        <p className="text-xs text-muted-foreground">Aggregated, anonymized area-level data</p>
       </div>
-
-      <div className="grid gap-6">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-card/50 rounded-xl p-5 border border-border/50">
-            <CityStats />
-          </div>
-          <div className="bg-card/50 rounded-xl p-5 border border-border/50">
-            <DemandHeatmap />
-          </div>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-card/50 rounded-xl p-5 border border-border/50">
-            <FlaggedQueue />
-          </div>
-          <div className="bg-card/50 rounded-xl p-5 border border-border/50">
-            <EarningsChart />
-          </div>
-        </div>
+      <CityStats />
+      <DemandAlert idleSpaces={14}>
+        <p className="inline-block px-2 py-0.5 rounded-full bg-warm-amber/30 text-xs font-semibold text-deep-navy">Flagged zone: UB City / MG Road</p>
+      </DemandAlert>
+      <div className="grid lg:grid-cols-2 gap-4 items-start">
+        <DemandHeatmap />
+        <AreaTable />
+        <EarningsChart />
+        <div className="bg-card/50 rounded-xl p-5 border border-border/50"><FlaggedQueue /></div>
       </div>
     </div>
   );

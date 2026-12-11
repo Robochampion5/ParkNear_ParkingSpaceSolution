@@ -43,7 +43,7 @@ function getColorForValue(value: number): string {
 export default function DemandHeatmap() {
   return (
     <MotionDiv
-      className="aspect-[3/2] w-full rounded-xl border border-border/50 bg-muted/50"
+      className="w-full rounded-xl border border-border/50 bg-card"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
@@ -55,9 +55,9 @@ export default function DemandHeatmap() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider"></th>
+                <th className="px-2 py-2 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider"></th>
                 {DemoData.timeLabels.map((label, idx) => (
-                  <th key={idx} className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  <th key={idx} className="px-2 py-2 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {label}
                   </th>
                 ))}
@@ -66,14 +66,14 @@ export default function DemandHeatmap() {
             <tbody>
               {DemoData.demandGrid.map((row, rowIdx) => (
                 <tr key={rowIdx} className="border-t">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  <th className="px-2 py-2 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     {row.label}
                   </th>
                   {row.values.map((val, colIdx) => (
                     <td
                       key={colIdx}
                       className={`
-                        px-4 py-3 text-center
+                        px-2 py-2 text-center
                         transition-all duration-200
                         hover:scale-105
                       `}
@@ -84,7 +84,7 @@ export default function DemandHeatmap() {
                           // Calculate luminance: 0.299*R + 0.587*G + 0.114*B
                           // If luminance > 128, use black text; else white text
                           (() => {
-                            const match = getColorForValue(val).match(/rgb\((\d+), (\d+), (\d+)\)/);
+                            const match = getColorForValue(val).match(/rgb\((\d+),(\d+),(\d+)\)/);
                             if (!match) return '#000';
                             const r = parseInt(match[1]);
                             const g = parseInt(match[2]);
@@ -103,7 +103,7 @@ export default function DemandHeatmap() {
           </table>
         </div>
 
-        <div className="mt-6 flex flex-col gap-2 text-xs">
+        <div className="mt-4 flex flex-wrap gap-4 text-xs">
           <div className="flex items-center gap-2">
             <div className="h-2 w-6" style={{ backgroundColor: getColorForValue(0) }}></div>
             <span>Low Demand</span>

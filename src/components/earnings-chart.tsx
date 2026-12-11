@@ -1,25 +1,11 @@
+"use client";
+
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-// Generate mock data for the last 14 days (booking volume)
-const generateMockData = () => {
-  const data = [];
-  const today = new Date();
-  for (let i = 13; i >= 0; i--) {
-    const date = new Date(today);
-    date.setDate(today.getDate() - i);
-    const day = date.getDate();
-    const month = date.toLocaleString('default', { month: 'short' });
-    // Mock booking volume: random between 80 and 150, with some pattern
-    const bookings = Math.floor(Math.random() * 70) + 80;
-    data.push({
-      date: `${month} ${day}`,
-      bookings,
-    });
-  }
-  return data;
-};
+// Seeded demo series (fixed, so renders are stable).
+const VOLUMES = [88, 95, 91, 104, 132, 118, 84, 97, 102, 99, 115, 146, 127, 93];
 
-const earningsData = generateMockData();
+const earningsData = VOLUMES.map((bookings, i) => ({ date: `Day ${i + 1}`, bookings }));
 
 export function EarningsChart() {
   return (

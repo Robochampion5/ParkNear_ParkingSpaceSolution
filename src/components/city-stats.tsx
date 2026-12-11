@@ -1,56 +1,35 @@
-import { MotionDiv } from '@/components/motion-div';
+"use client";
+
+import { BOOKINGS_KEY, NO_BOOKINGS } from '@/lib/bookings';
+import { LISTINGS_KEY, NO_LISTINGS, allFacilities } from '@/lib/listings';
+import { useStored } from '@/lib/store';
+
+const SEEDED_BOOKINGS = 2840; // this month, demo baseline
+// Assumption: each booking avoids 15 min of circling at ~1 L petrol/hour; 2.31 kg CO2 per litre.
+const LITRES_PER_BOOKING = 0.25;
+const KG_CO2_PER_LITRE = 2.31;
 
 export function CityStats() {
-  // Mock data for the summary stats
-  const totalActiveFacilities = 124; // TODO: replace with actual count from facilities data
-  const totalBookingsThisMonth = 2840; // TODO: replace with actual data
-  // Formula for CO2 saved:
-  //   bookings × avg minutes saved from not circling × emissions factor
-  //   Assuming:
-  //     avg minutes saved per booking = 15 minutes (0.25 hours)
-  //     emissions factor = 0.00022 tons CO2 per minute of idling (example value, adjust as needed)
-  //   So: totalBookingsThisMonth * 15 * 0.00022 = totalBookingsThisMonth * 0.0033
-  const estimatedCo2Saved = Math.round(totalBookingsThisMonth * 0.0033 * 10) / 10; // 1 decimal place
+  const [bookings] = useStored(BOOKINGS_KEY, NO_BOOKINGS);
+  const [listings] = useStored(LISTINGS_KEY, NO_LISTINGS);
+  const supply = allFacilities(listings);
+  const total = SEEDED_BOOKINGS + bookings.filter((b) => b.status !== 'cancelled').length;
+  const stats = [
+    ['Live facilities', supply.length.toLocaleString('en-IN')],
+    ['Bookings this month', total.toLocaleString('en-IN')],
+    ['EV spots', supply.reduce((s, f) => s + f.evSpots, 0).toLocaleString('en-IN')],
+    ['Est. fuel saved', `${Math.round(total * LITRES_PER_BOOKING).toLocaleString('en-IN')} L`],
+    ['Est. CO₂ saved', `${((total * LITRES_PER_BOOKING * KG_CO2_PER_LITRE) / 1000).toFixed(1)} t`],
+  ];
 
   return (
-    <MotionDiv
-      className="space-y-4"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      transition={{ duration: 0.5 }}
-    >
-      <div className="grid gap-4 md:grid-cols-3">
-        {/* Total Active Facilities */}
-        <div className="bg-card/70 rounded-xl p-4 border border-border/50">
-          <div className="text-sm font-medium text-muted-foreground mb-1">
-            Total Active Facilities
-          </div>
-          <div className="text-2xl font-bold text-action-blue">
-            {totalActiveFacilities.toLocaleString()}
-          </div>
+    <div className="grid gap-4 grid-cols-2 md:grid-cols-5">
+      {stats.map(([label, value]) => (
+        <div key={label} className="bg-card rounded-xl p-4 border border-border/50">
+          <div className="text-xs font-medium text-muted-foreground mb-1">{label}</div>
+          <div className="text-2xl font-bold text-deep-navy">{value}</div>
         </div>
-
-        {/* Total Bookings This Month */}
-        <div className="bg-card/70 rounded-xl p-4 border border-border/50">
-          <div className="text-sm font-medium text-muted-foreground mb-1">
-            Total Bookings This Month
-          </div>
-          <div className="text-2xl font-bold text-fresh-teal">
-            {totalBookingsThisMonth.toLocaleString()}
-          </div>
-        </div>
-
-        {/* Estimated CO2 Saved */}
-        <div className="bg-card/70 rounded-xl p-4 border border-border/50">
-          <div className="text-sm font-medium text-muted-foreground mb-1">
-            Estimated CO₂ Saved
-          </div>
-          <div className="text-2xl font-bold text-fresh-teal">
-            {estimatedCo2Saved.toLocaleString()} tons
-          </div>
-        </div>
-      </div>
-    </MotionDiv>
+      ))}
+    </div>
   );
 }
