@@ -1,72 +1,36 @@
 "use client";
 
 import Link from 'next/link';
-import { useState } from 'react';
-import { Menu, X, Sparkles } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { useSearchParams } from 'next/navigation';
+
+const LINKS = [
+  { id: 'Renter', label: 'Find parking', href: '/?role=Renter' },
+  { id: 'Host', label: 'Host', href: '/?role=Host' },
+  { id: 'Admin', label: 'Admin', href: '/?role=Admin' },
+  { id: 'handoffs', label: 'Handoffs', href: '/?view=handoffs' },
+];
 
 export default function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const links = [
-    { label: 'Renter', href: '/?role=Renter' },
-    { label: 'Host', href: '/?role=Host' },
-    { label: 'Admin', href: '/?role=Admin' },
-  ];
+  const params = useSearchParams();
+  const active = params.get('view') ?? params.get('role');
 
   return (
-    <nav className="sticky top-0 z-[1000] border-b border-border/50 bg-background/95 backdrop-blur-md shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-14">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-deep-navy to-action-blue flex items-center justify-center shadow-md shadow-action-blue/20">
-              <Sparkles className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-lg md:text-xl font-extrabold text-deep-navy tracking-tight leading-none">
-              ParkNear
-            </span>
-          </Link>
-
-          {/* Desktop nav */}
-          <div className="hidden md:flex items-center gap-1">
-            {links.map((l) => (
-              <Link
-                key={l.label}
-                href={l.href}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-deep-navy/80 hover:text-deep-navy hover:bg-deep-navy/[0.06] transition-colors"
-              >
-                {l.label}
-              </Link>
-            ))}
-          </div>
-
-          {/* Mobile hamburger */}
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Toggle navigation"
-            className="md:hidden w-10 h-10 rounded-xl bg-deep-navy/[0.05] flex items-center justify-center text-deep-navy hover:bg-deep-navy/[0.10] transition-colors active:scale-[0.95]"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+    <nav className="sticky top-0 z-[1000] border-b border-border bg-background/90 backdrop-blur-md">
+      <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+        <Link href="/" className="flex items-center gap-2">
+          {/* Parking sign */}
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-action-blue font-display text-xl font-bold text-white ring-2 ring-white shadow">P</span>
+          <span className="font-display text-2xl font-bold text-foreground">ParkNear</span>
+        </Link>
+        <div className="flex gap-1 rounded-full bg-muted p-1">
+          {LINKS.map((l) => (
+            <Link key={l.id} href={l.href} aria-current={active === l.id ? 'page' : undefined} className={`relative whitespace-nowrap rounded-full px-3 sm:px-4 py-1.5 text-sm font-semibold transition-colors ${active === l.id ? 'text-white' : 'text-foreground/70 hover:text-foreground'}`}>
+              {active === l.id && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-action-blue" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+              <span className="relative">{l.label}</span>
+            </Link>
+          ))}
         </div>
-
-        {/* Mobile menu overlay */}
-        {mobileOpen && (
-          <div className="md:hidden pb-4 animate-in slide-in-from-top-2 duration-200">
-            <div className="flex flex-col gap-1 pt-2 border-t border-border/40">
-              {links.map((l) => (
-                <Link
-                  key={l.label}
-                  href={l.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="px-3 py-3 rounded-xl text-base font-medium text-deep-navy hover:bg-deep-navy/[0.06] transition-colors"
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </nav>
   );
