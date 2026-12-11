@@ -1,112 +1,160 @@
 "use client";
 
-import { useState } from 'react';
-import { SearchBar } from '@/components/search-bar';
-import { MapView } from '@/components/map-view';
-import { FacilityList } from '@/components/facility-list';
-import { Facility } from '@/data/facilities';
-import BookingModal from '@/components/booking-modal';
-import { getBookings, saveBooking } from '@/lib/bookings';
-import { CalendarDays, Clock } from 'lucide-react';
-import { EmptyBookings } from './empty-states';
-import { SkeletonListRow } from './skeleton';
+import { useCallback, useMemo, useState } from 'react';
+import { CalendarDays, Search, Bus, Footprints } from 'lucide-react';
+import { MapView } from './map-view';
+import { DiscoveryCard, NearbyFacility } from './discovery/discovery-card';
+import BookingModal from './booking-modal';
+import BookingHistory from './booking-history';
+import { EmptySearch } from './empty-states';
+import { DESTINATIONS, distanceMeters, walkMinutes } from '@/lib/geo';
+import { BOOKINGS_KEY, NO_BOOKINGS, isOpen } from '@/lib/bookings';
+import { LISTINGS_KEY, NO_LISTINGS, allFacilities } from '@/lib/listings';
+import { useStored } from '@/lib/store';
+
+const NO_FAVORITES: string[] = [];
+const SORTS = ['Nearest', 'Cheapest', 'Best Rated'] as const;
+const FILTERS = ['Covered', 'EV Charging', 'Secure', 'Saved'] as const;
+/** Reviews reporting a dishonoured slot before a listing is auto-suspended. */
+const NO_SHOW_LIMIT = 3;
+
+const chip = (on: boolean) =>
+  `px-3 py-1.5 rounded-full text-xs font-medium border transition ${on ? 'bg-deep-navy text-white border-deep-navy' : 'bg-card text-deep-navy border-border hover:border-deep-navy/40'}`;
 
 export default function RenterDashboard() {
-  const [openFacility, setOpenFacility] = useState<Facility | null>(null);
+  const [bookings] = useStored(BOOKINGS_KEY, NO_BOOKINGS);
+  const [listings] = useStored(LISTINGS_KEY, NO_LISTINGS);
+  const [favorites, setFavorites] = useStored('parknear_favorites', NO_FAVORITES);
+  const [destination, setDestination] = useState(DESTINATIONS[0]);
+  const [query, setQuery] = useState('');
+  const [searchError, setSearchError] = useState('');
+  const [sort, setSort] = useState<(typeof SORTS)[number]>('Nearest');
+  const [filters, setFilters] = useState<string[]>([]);
+  const [radius, setRadius] = useState(1000);
+  const [maxPrice, setMaxPrice] = useState(100);
+  const [selected, setSelected] = useState<NearbyFacility | null>(null);
   const [showBookings, setShowBookings] = useState(false);
-  const [bookingsRefresh, setBookingsRefresh] = useState(0);
-  const bookings = getBookings();
 
-  const handleConfirm = (data: { hours: number; timeWindow: string }) => {
-    if (!openFacility) return;
-    saveBooking({
-      id: `PK-${Math.floor(Math.random() * 90000 + 10000)}`,
-      facilityId: openFacility.id,
-      facilityName: openFacility.name,
-      address: 'UB City, MG Road, Bangalore',
-      lat: openFacility.lat,
-      lng: openFacility.lng,
-      pricePerHour: openFacility.pricePerHour,
-      hours: data.hours,
-      bookedAt: new Date().toISOString(),
-      timeWindow: data.timeWindow,
-      status: 'upcoming',
-    });
-    setBookingsRefresh(r => r + 1);
-    setOpenFacility(null);
+  const nearby = useMemo<NearbyFacility[]>(
+    () =>
+      allFacilities(listings)
+        .filter((f) => bookings.filter((b) => b.facilityId === f.id && b.review && !b.review.honored).length < NO_SHOW_LIMIT)
+        .map((f) => {
+          const meters = distanceMeters(destination, f);
+          const mine = bookings.filter((b) => b.facilityId === f.id && isOpen(b));
+          const available = Math.max(0, f.availableSpots - mine.length);
+          const availableEv = Math.max(0, Math.min(f.evSpots - mine.filter((b) => b.spotType === 'ev').length, available));
+          return { ...f, distanceMeters: meters, walkMinutes: walkMinutes(meters), available, availableEv };
+        })
+        .sort((a, b) => a.distanceMeters - b.distanceMeters),
+    [destination, listings, bookings],
+  );
+
+  const results = useMemo(() => {
+    const list = nearby.filter(
+      (f) =>
+        f.distanceMeters <= radius &&
+        f.pricePerHour <= maxPrice &&
+        (!filters.includes('Covered') || f.covered) &&
+        (!filters.includes('EV Charging') || f.availableEv > 0) &&
+        (!filters.includes('Secure') || f.secure) &&
+        (!filters.includes('Saved') || favorites.includes(f.id)),
+    );
+    if (sort === 'Cheapest') list.sort((a, b) => a.pricePerHour - b.pricePerHour);
+    if (sort === 'Best Rated') list.sort((a, b) => b.rating - a.rating);
+    return list;
+  }, [nearby, radius, maxPrice, filters, favorites, sort]);
+
+  // Last-mile fallback: nothing free within walking radius of the destination.
+  const lastMile = !nearby.some((f) => f.distanceMeters <= radius && f.available > 0)
+    ? nearby.find((f) => f.available > 0)
+    : undefined;
+
+  const select = useCallback((f: NearbyFacility) => setSelected(f), []);
+
+  const search = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = query.trim().toLowerCase();
+    const match = q && DESTINATIONS.find((d) => d.name.toLowerCase().includes(q));
+    if (match) {
+      setDestination(match);
+      setSearchError('');
+    } else {
+      setSearchError(`Try one of: ${DESTINATIONS.map((d) => d.name).join(', ')}.`);
+    }
   };
 
   return (
-    <div className="space-y-8">
-      <div className="bg-card/50 rounded-xl p-6 border border-border/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-semibold mb-2">Find Parking</h2>
-          <p className="text-muted-foreground">Search for parking spots near your destination and book with confidence.</p>
+    <div className="space-y-6">
+      <div className="bg-card rounded-xl p-5 border border-border/50 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-semibold">Find Parking</h2>
+          <button onClick={() => setShowBookings(!showBookings)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-deep-navy/10 text-deep-navy font-medium text-sm hover:bg-deep-navy/20">
+            <CalendarDays className="w-4 h-4" />
+            {showBookings ? 'Back to search' : `My Bookings (${bookings.filter(isOpen).length})`}
+          </button>
         </div>
-        <button
-          onClick={() => setShowBookings(!showBookings)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-deep-navy/10 text-deep-navy font-medium text-sm hover:bg-deep-navy/20 transition-colors"
-        >
-          <CalendarDays className="w-4 h-4" />
-          {showBookings ? 'Hide' : 'My Bookings'}
-        </button>
+        {!showBookings && (
+          <>
+            <form onSubmit={search} className="flex gap-2">
+              <input list="destinations" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Destination" placeholder="Where are you going? e.g. UB City" className="flex-1 min-w-0 px-4 py-3 rounded-xl border border-input bg-background text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-action-blue/40" />
+              <datalist id="destinations">{DESTINATIONS.map((d) => <option key={d.name} value={d.name} />)}</datalist>
+              <button className="px-4 rounded-xl bg-action-blue text-white text-sm font-medium inline-flex items-center gap-2 hover:bg-action-blue/90"><Search className="w-4 h-4" />Search</button>
+            </form>
+            {searchError && <p role="alert" className="text-xs text-red-600">{searchError}</p>}
+            <div className="flex flex-wrap gap-2">
+              {SORTS.map((s) => <button key={s} onClick={() => setSort(s)} aria-pressed={sort === s} className={chip(sort === s)}>{s}</button>)}
+              <span className="w-px bg-border mx-1" />
+              {FILTERS.map((f) => (
+                <button key={f} onClick={() => setFilters((p) => (p.includes(f) ? p.filter((x) => x !== f) : [...p, f]))} aria-pressed={filters.includes(f)} className={chip(filters.includes(f))}>{f}</button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-6 text-xs text-muted-foreground">
+              <label className="flex items-center gap-2">Within {radius}m
+                <input type="range" min={200} max={3000} step={100} value={radius} onChange={(e) => setRadius(Number(e.target.value))} />
+              </label>
+              <label className="flex items-center gap-2">Up to ₹{maxPrice}/hr
+                <input type="range" min={20} max={100} step={5} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} />
+              </label>
+            </div>
+          </>
+        )}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr] md:items-start">
-        <div className="bg-card/50 rounded-xl p-5 border border-border/50 shadow-sm min-h-[320px] md:min-h-[420px]">
-          <div className="h-[320px] md:h-[420px]">
-            <MapView />
+      {showBookings ? (
+        <BookingHistory nearby={nearby} />
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr] items-start">
+          <div className="lg:sticky lg:top-20">
+            <MapView destination={destination} facilities={results} radius={radius} onSelect={select} />
           </div>
-        </div>
-        <div className="space-y-5">
-          <div className="bg-card/50 rounded-xl p-5 border border-border/50">
-            <h3 className="font-semibold mb-3">Discover Parking</h3>
-            <SearchBar />
-          </div>
-          <FacilityList onBook={setOpenFacility} />
-        </div>
-      </div>
-
-      {showBookings && (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-          <h3 className="text-xl font-bold text-deep-navy mb-4">My Bookings</h3>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {bookings.length === 0 ? <EmptyBookings /> : (
-              bookings.map((b) => (
-                <div key={b.id + bookingsRefresh} className="bg-card rounded-2xl border border-border/60 shadow-sm p-5 space-y-3 hover:shadow-md transition-shadow">
-                  <div className="flex justify-between items-start">
-                    <h4 className="font-bold text-deep-navy">{b.facilityName}</h4>
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${b.status === 'upcoming' ? 'bg-fresh-teal/20 text-fresh-teal' : 'bg-deep-navy/10 text-deep-navy'}`}>
-                      {b.status}
-                    </span>
-                  </div>
-                  <div className="text-xs text-muted-foreground">{b.address}</div>
-                  <div className="flex items-center gap-3 text-sm text-deep-navy/80">
-                    <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-action-blue" /> {b.timeWindow}</span>
-                    <span>· {b.hours} hr{b.hours > 1 ? 's' : ''}</span>
-                  </div>
-                  <div className="text-sm font-semibold text-deep-navy">₹{b.pricePerHour * b.hours}</div>
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-action-blue hover:underline font-medium"
-                  >
-                    Get Directions →
-                  </a>
-                </div>
-              ))
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">{results.length} facilities near <strong className="text-deep-navy">{destination.name}</strong></p>
+            {lastMile && (
+              <div className="rounded-2xl border border-action-blue/30 bg-action-blue/8 p-4 space-y-3 text-sm">
+                <p className="font-semibold text-deep-navy">No free spot within {radius}m. Park a bit further and connect.</p>
+                <p>{lastMile.name} — {(lastMile.distanceMeters / 1000).toFixed(1)} km from {destination.name}, ₹{lastMile.pricePerHour}/hr</p>
+                <p className="flex items-center gap-2 text-xs"><Bus className="w-4 h-4" />Partner e-rickshaw: ~{Math.max(3, Math.round(lastMile.distanceMeters / 250))} min, about ₹{Math.round(15 + lastMile.distanceMeters / 100)}</p>
+                <p className="flex items-center gap-2 text-xs"><Footprints className="w-4 h-4" />Or walk {lastMile.walkMinutes} min</p>
+                <button onClick={() => select(lastMile)} className="w-full py-2.5 rounded-xl bg-action-blue text-white font-medium">Book this spot</button>
+              </div>
             )}
+            {results.length === 0 && !lastMile && <EmptySearch />}
+            {results.map((f) => (
+              <DiscoveryCard
+                key={f.id}
+                f={f}
+                onBook={select}
+                favorite={favorites.includes(f.id)}
+                onFavorite={() => setFavorites((p) => (p.includes(f.id) ? p.filter((x) => x !== f.id) : [...p, f.id]))}
+                alternative={f.available === 0 ? nearby.find((x) => x.available > 0 && x.id !== f.id) : undefined}
+              />
+            ))}
           </div>
         </div>
       )}
 
-      <BookingModal
-        facility={openFacility!}
-        open={!!openFacility}
-        onClose={() => setOpenFacility(null)}
-        onConfirm={handleConfirm}
-      />
+      {selected && <BookingModal key={selected.id} facility={selected} onClose={() => setSelected(null)} onViewBookings={() => { setSelected(null); setShowBookings(true); }} />}
     </div>
   );
 }

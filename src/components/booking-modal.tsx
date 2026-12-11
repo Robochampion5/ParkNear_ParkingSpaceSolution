@@ -1,241 +1,190 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Facility } from '@/data/facilities';
-import {
-  Clock, Shield, Umbrella, Zap, Star, ArrowLeft, Check, CheckCircle2,
-  MapPin, Navigation
-} from 'lucide-react';
+import { X, CheckCircle2, Navigation, ShieldCheck } from 'lucide-react';
+import type { NearbyFacility } from './discovery/discovery-card';
+import { BOOKINGS_KEY, NO_BOOKINGS, BUFFER_MINUTES, OVERSTAY_LIMIT, Booking, formatWindow } from '@/lib/bookings';
+import { directionsUrl } from '@/lib/geo';
+import { useStored } from '@/lib/store';
 
 interface Props {
-  facility: Facility;
-  open: boolean;
+  facility: NearbyFacility;
   onClose: () => void;
-  onConfirm: (data: { hours: number; timeWindow: string }) => void;
+  onViewBookings: () => void;
 }
 
-export default function BookingModal({ facility, open, onClose, onConfirm }: Props) {
-  const [step, setStep] = useState<'select' | 'confirming' | 'confirmed'>('select');
+export interface Profile {
+  name: string;
+  vehicle: string;
+  idLast4: string;
+}
+export const PROFILE_KEY = 'parknear_profile';
+
+const input = 'w-full px-3 py-2.5 rounded-xl border border-input bg-background text-sm';
+const primary = 'w-full py-3 rounded-xl bg-deep-navy text-white font-semibold text-sm hover:bg-deep-navy/90 disabled:opacity-50';
+
+/** Deterministic QR-style placeholder derived from the booking id (not a scannable code). */
+function PassPattern({ seed }: { seed: string }) {
+  let h = 7;
+  for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (
+    <svg viewBox="0 0 11 11" className="w-32 h-32 text-deep-navy" fill="currentColor" role="img" aria-label="Digital parking pass">
+      {Array.from({ length: 121 }, (_, i) => {
+        h = (h * 1103515245 + 12345) >>> 0;
+        return (h >>> 16) & 1 ? <rect key={i} x={i % 11} y={Math.floor(i / 11)} width="1" height="1" /> : null;
+      })}
+    </svg>
+  );
+}
+
+export default function BookingModal({ facility, onClose, onViewBookings }: Props) {
+  const [bookings, setBookings] = useStored(BOOKINGS_KEY, NO_BOOKINGS);
+  const [profile, setProfile] = useStored<Profile | null>(PROFILE_KEY, null);
+  const [step, setStep] = useState<'select' | 'verify' | 'confirming' | 'confirmed'>('select');
   const [hours, setHours] = useState(1);
-  const [confirmedData, setConfirmedData] = useState<{ hours: number; timeWindow: string } | null>(null);
+  const [delay, setDelay] = useState(15);
+  const [spotType, setSpotType] = useState<'regular' | 'ev'>('regular');
+  const [draft, setDraft] = useState<Profile>({ name: '', vehicle: '', idLast4: '' });
+  const [consent, setConsent] = useState(false);
+  const [booking, setBooking] = useState<Booking | null>(null);
 
-  if (!open || !facility) return null;
+  const restricted = bookings.filter((b) => b.overstayCharge).length >= OVERSTAY_LIMIT;
+  const regularLeft = facility.available - facility.availableEv;
+  const type = regularLeft > 0 ? spotType : 'ev';
 
-  const total = facility.pricePerHour * hours;
-  const timeWindow = () => {
-    const now = new Date();
-    const start = new Date(now.getTime() + 30 * 60000);
-    const end = new Date(start.getTime() + hours * 60 * 60000);
-    return `${start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} – ${end.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
-  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
-  const handleConfirm = () => {
+  const confirm = () => {
     setStep('confirming');
-    const tw = timeWindow();
     setTimeout(() => {
+      const start = new Date(Date.now() + delay * 60000);
+      const next: Booking = {
+        id: `PK-${Math.floor(Math.random() * 90000 + 10000)}`,
+        facilityId: facility.id,
+        facilityName: facility.name,
+        address: facility.address,
+        lat: facility.lat,
+        lng: facility.lng,
+        pricePerHour: facility.pricePerHour,
+        hours,
+        bookedAt: new Date().toISOString(),
+        startAt: start.toISOString(),
+        endAt: new Date(start.getTime() + hours * 3600000).toISOString(),
+        spotType: type,
+        status: 'upcoming',
+        needsApproval: restricted,
+      };
+      setBookings((p) => [next, ...p]);
+      setBooking(next);
       setStep('confirmed');
-      setConfirmedData({ hours, timeWindow: tw });
     }, 800);
   };
 
-  const handleDone = () => {
-    if (confirmedData) onConfirm(confirmedData);
-    setStep('select');
-    setHours(1);
-    setConfirmedData(null);
-    onClose();
+  const verify = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfile(() => draft);
+    confirm();
   };
 
-  const availableStr = `${facility.availableSpots} available (${facility.evSpots} EV)`;
-
-  const baseColor = 'bg-deep-navy';
-
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-      className="fixed inset-0 z-50 bg-deep-navy/60 backdrop-blur-sm flex items-end md:items-center justify-center"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[1100] bg-deep-navy/60 backdrop-blur-sm flex items-end md:items-center justify-center" onClick={onClose}>
       <motion.div
-        initial={{ y: 300, opacity: 0 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Book ${facility.name}`}
+        initial={{ y: 200, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 300, opacity: 0 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
         onClick={(e) => e.stopPropagation()}
-        className="w-full md:max-w-xl md:rounded-3xl rounded-t-3xl bg-background shadow-2xl overflow-hidden"
+        className="w-full md:max-w-md max-h-[90vh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-background shadow-2xl p-6 space-y-5"
       >
-        {/* Header */}
-        <div className="relative px-6 pt-6 pb-4 border-b border-border/40 bg-gradient-to-r from-deep-navy/5 to-action-blue/5">
-          <button onClick={onClose} className="absolute left-4 top-4 p-2 hover:bg-muted rounded-full transition-colors" aria-label="Close">
-            <ArrowLeft className="w-5 h-5 text-deep-navy" />
-          </button>
-          {step === 'confirmed' ? (
-            <div className="text-center py-2">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-fresh-teal/15 mb-3">
-                <CheckCircle2 className="w-7 h-7 text-fresh-teal" />
-              </div>
-              <h2 className="text-xl font-bold text-deep-navy">Booking Confirmed</h2>
-            </div>
-          ) : (
-            <div className="text-center py-2">
-              <h2 className="text-xl font-bold text-deep-navy">{facility.name}</h2>
-              <p className="text-sm text-muted-foreground capitalize">{facility.type}</p>
-            </div>
-          )}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-deep-navy">{step === 'confirmed' ? (booking?.needsApproval ? 'Request sent' : 'Booking confirmed') : facility.name}</h2>
+            <p className="text-sm text-muted-foreground">{facility.address}</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="p-2 rounded-full hover:bg-muted"><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="px-6 py-5 space-y-5">
-          {step === 'select' && (
-            <>
-              <div className="space-y-3 text-sm text-deep-navy/80">
-                <div className="flex justify-between">
-                  <span>Price</span>
-                  <span className="font-semibold text-deep-navy">₹{facility.pricePerHour}/hr</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Distance</span>
-                  <span className="font-semibold text-deep-navy">{facility.distanceMeters}m · {facility.walkMinutes}min walk</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Rating</span>
-                  <span className="font-semibold text-deep-navy flex items-center gap-1"><Star className="w-3.5 h-3.5 text-action-blue" /> {facility.rating}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Availability</span>
-                  <span className="font-semibold text-fresh-teal">{availableStr}</span>
-                </div>
-              </div>
-
-              <div className="flex gap-2 text-xs text-muted-foreground">
-                {facility.covered && <span className="inline-flex items-center gap-1"><Umbrella className="w-3 h-3" /> Covered</span>}
-                {facility.secure && <span className="inline-flex items-center gap-1"><Shield className="w-3 h-3" /> Secure</span>}
-                {facility.evSpots > 0 && <span className="inline-flex items-center gap-1"><Zap className="w-3 h-3" /> EV Charging</span>}
-              </div>
-
-              <div>
-                <label className="text-xs font-medium text-deep-navy/70 mb-2 block">Duration</label>
-                <div className="flex gap-2">
-                  {[1, 2, 3].map((h) => (
-                    <button
-                      key={h}
-                      onClick={() => setHours(h)}
-                      className={`flex-1 py-2.5 rounded-xl text-sm font-medium border transition ${hours === h ? 'bg-deep-navy text-white border-deep-navy' : 'bg-card text-deep-navy border-border/60 hover:border-deep-navy/30'}`}
-                    >
-                      {h} hr{h > 1 ? 's' : ''}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2">
-                <div className="text-sm text-muted-foreground">Total</div>
-                <div className="text-2xl font-bold text-deep-navy">₹{total}</div>
-              </div>
-
-              <button
-                onClick={handleConfirm}
-                className="w-full py-3.5 rounded-xl bg-deep-navy text-white font-semibold text-sm hover:bg-deep-navy/90 active:scale-[0.99] transition shadow-lg shadow-deep-navy/20"
-              >
-                Confirm Booking
-              </button>
-            </>
-          )}
-
-          {step === 'confirming' && (
-            <div className="py-6 text-center space-y-4">
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ duration: 0.8, ease: 'linear', repeat: Infinity }}
-                className="mx-auto w-12 h-12 rounded-full border-4 border-deep-navy/20 border-t-deep-navy flex items-center justify-center"
-              />
-              <p className="text-sm text-muted-foreground">Confirming your booking...</p>
+        {step === 'select' && (
+          <>
+            <dl className="space-y-2 text-sm">
+              {[
+                ['Price', `₹${facility.pricePerHour}/hr`],
+                ['Distance', `${facility.distanceMeters}m · ${facility.walkMinutes} min walk`],
+                ['Rating', facility.rating ? `★ ${facility.rating} · reliability ${facility.reliability}` : 'New listing'],
+                ['Availability', `${facility.available} spots (${facility.availableEv} EV)`],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="font-semibold text-deep-navy text-right">{v}</dd></div>
+              ))}
+            </dl>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-xs text-muted-foreground">Arriving
+                <select value={delay} onChange={(e) => setDelay(Number(e.target.value))} className={input}>
+                  <option value={15}>in 15 minutes</option><option value={30}>in 30 minutes</option><option value={60}>in 1 hour</option><option value={180}>in 3 hours</option>
+                </select>
+              </label>
+              <label className="text-xs text-muted-foreground">Duration
+                <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className={input}>
+                  {[1, 2, 3, 4, 6, 8].map((h) => <option key={h} value={h}>{h} hr{h > 1 ? 's' : ''}</option>)}
+                </select>
+              </label>
             </div>
-          )}
-
-          {step === 'confirmed' && confirmedData && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="space-y-5"
-            >
-              <div className="bg-deep-navy/5 rounded-2xl p-5 space-y-3 text-sm text-deep-navy/80">
-                <div className="flex justify-between font-medium">
-                  <span>Booking Reference</span>
-                  <span className="font-mono text-deep-navy">PK-{Math.floor(Math.random() * 90000 + 10000)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Facility</span>
-                  <span className="font-semibold text-deep-navy">{facility.name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Address</span>
-                  <span className="font-semibold text-deep-navy text-right max-w-[60%]">UB City, MG Road, Bangalore</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Time Window</span>
-                  <span className="font-semibold text-deep-navy">{confirmedData.timeWindow}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Duration</span>
-                  <span className="font-semibold text-deep-navy">{confirmedData.hours} hr{confirmedData.hours > 1 ? 's' : ''}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Total Paid</span>
-                  <span className="font-semibold text-deep-navy">₹{facility.pricePerHour * confirmedData.hours}</span>
-                </div>
+            {facility.availableEv > 0 && regularLeft > 0 && (
+              <div className="flex gap-2">
+                {(['regular', 'ev'] as const).map((t) => (
+                  <button key={t} onClick={() => setSpotType(t)} aria-pressed={type === t} className={`flex-1 py-2 rounded-xl border text-sm font-medium ${type === t ? 'bg-deep-navy text-white border-deep-navy' : 'border-border text-deep-navy'}`}>
+                    {t === 'ev' ? '⚡ EV spot' : 'Regular spot'}
+                  </button>
+                ))}
               </div>
+            )}
+            <p className="text-xs text-muted-foreground">A {BUFFER_MINUTES}-minute buffer is held after your slot. Overstay is billed per minute only after it.</p>
+            {restricted && <p className="text-xs text-amber-700">Because of repeated overstays, this booking needs host approval.</p>}
+            <div className="flex justify-between items-center"><span className="text-sm text-muted-foreground">Total (demo, no real charge)</span><span className="text-2xl font-bold text-deep-navy">₹{facility.pricePerHour * hours}</span></div>
+            <button onClick={() => (profile ? confirm() : setStep('verify'))} className={primary}>{restricted ? 'Request Booking' : 'Confirm Booking'}</button>
+          </>
+        )}
 
-              <div className="flex flex-col items-center gap-4">
-                {/* QR placeholder */}
-                <div className="w-40 h-40 bg-card border-2 border-dashed border-border rounded-2xl flex flex-col items-center justify-center gap-1 shadow-inner">
-                  <div className="w-28 h-28 bg-deep-navy rounded-lg relative overflow-hidden">
-                    {/* Stylized QR pattern */}
-                    <svg viewBox="0 0 56 56" className="w-full h-full text-deep-navy/80" fill="currentColor">
-                      <rect x="4" y="4" width="12" height="12" />
-                      <rect x="24" y="4" width="6" height="6" />
-                      <rect x="36" y="4" width="12" height="12" />
-                      <rect x="4" y="18" width="6" height="6" />
-                      <rect x="12" y="14" width="6" height="6" />
-                      <rect x="24" y="20" width="6" height="6" />
-                      <rect x="40" y="18" width="6" height="6" />
-                      <rect x="4" y="36" width="12" height="12" />
-                      <rect x="20" y="34" width="6" height="6" />
-                      <rect x="34" y="36" width="12" height="12" />
-                      <rect x="8" y="8" width="4" height="4" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                      <rect x="28" y="8" width="4" height="4" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                      <rect x="8" y="38" width="4" height="4" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                      <rect x="20" y="38" width="4" height="4" fill="none" stroke="currentColor" strokeWidth="0.5" />
-                    </svg>
-                  </div>
-                  <span className="text-[10px] text-deep-navy/50 font-medium">Digital Pass</span>
-                </div>
+        {step === 'verify' && (
+          <form onSubmit={verify} className="space-y-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-deep-navy"><ShieldCheck className="w-4 h-4 text-fresh-teal" />One-time verification (demo)</p>
+            <input required className={input} placeholder="Full name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+            <input required className={input} placeholder="Vehicle number, e.g. KA01AB1234" pattern="[A-Za-z]{2}[ \-]?[0-9]{1,2}[ \-]?[A-Za-z]{1,3}[ \-]?[0-9]{4}" value={draft.vehicle} onChange={(e) => setDraft({ ...draft, vehicle: e.target.value.toUpperCase() })} />
+            <input required className={input} placeholder="Last 4 digits of ID" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={draft.idLast4} onChange={(e) => setDraft({ ...draft, idLast4: e.target.value })} />
+            <label className="flex gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              <span>I consent to ParkNear using these details, my location during active bookings, and car Bluetooth connect/disconnect events for booking and verification. See the <a href="/privacy" target="_blank" className="underline">Privacy Policy</a>.</span>
+            </label>
+            <button type="submit" className={primary}>Verify & Confirm</button>
+          </form>
+        )}
 
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${facility.lat},${facility.lng}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-action-blue text-white font-semibold text-sm hover:bg-action-blue/90 active:scale-[0.99] transition shadow-lg shadow-action-blue/20"
-                >
-                  <Navigation className="w-4 h-4" />
-                  Get Directions
-                </a>
+        {step === 'confirming' && (
+          <div className="py-8 text-center space-y-4">
+            <div className="mx-auto w-12 h-12 rounded-full border-4 border-deep-navy/20 border-t-deep-navy animate-spin" />
+            <p className="text-sm text-muted-foreground">Confirming your booking…</p>
+          </div>
+        )}
 
-                <button
-                  onClick={handleDone}
-                  className="w-full py-3 rounded-xl bg-deep-navy text-white font-medium text-sm hover:bg-deep-navy/90 active:scale-[0.99] transition shadow-lg shadow-deep-navy/20"
-                >
-                  Done
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </div>
+        {step === 'confirmed' && booking && (
+          <div className="space-y-4 text-center">
+            <CheckCircle2 className="w-10 h-10 text-fresh-teal mx-auto" />
+            <div className="bg-deep-navy/5 rounded-2xl p-4 text-sm space-y-1">
+              <p className="font-mono font-bold">{booking.id}</p>
+              <p>{formatWindow(booking)} · {booking.spotType === 'ev' ? 'EV spot' : 'Regular spot'}</p>
+              <p className="font-semibold">₹{booking.pricePerHour * booking.hours}</p>
+            </div>
+            <div className="flex justify-center"><PassPattern seed={booking.id} /></div>
+            <a href={directionsUrl(booking.lat, booking.lng)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 py-3 rounded-xl bg-action-blue text-white font-semibold text-sm"><Navigation className="w-4 h-4" />Navigate</a>
+            <button onClick={onViewBookings} className={primary}>View my bookings</button>
+          </div>
+        )}
       </motion.div>
-    </motion.div>
+    </div>
   );
 }
