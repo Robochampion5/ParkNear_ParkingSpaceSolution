@@ -3,35 +3,29 @@
 @tailwind utilities;
 
 @layer base {
+  /* Dark only. */
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    color-scheme: dark;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 217.2 91.2% 59.8%;
+    --background: 222 47% 8%;
+    --foreground: 210 40% 96%;
+    --card: 221 40% 12%;
+    --card-foreground: 210 40% 96%;
+    --popover: 221 40% 12%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 217 91% 60%;
     --primary-foreground: 210 40% 98%;
-
-    --secondary: 217.2 32.6% 17.5%;
+    --secondary: 218 30% 18%;
     --secondary-foreground: 210 40% 98%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 84% 4.9%;
-
-    --destructive: 0 84.2% 60.2%;
+    --muted: 218 30% 18%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 218 30% 18%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 84% 65%;
     --destructive-foreground: 210 40% 98%;
-
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 217.2 91.2% 59.8%;
-
+    --border: 217 28% 22%;
+    --input: 217 28% 26%;
+    --ring: 217 91% 60%;
     --radius: 0.75rem;
 
     /* ParkNear brand colors, as RGB channels so Tailwind opacity modifiers work */
@@ -39,36 +33,6 @@
     --fresh-teal-rgb: 16 185 129;
     --warm-amber-rgb: 245 158 11;
     --action-blue-rgb: 37 99 235;
-  }
-
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 84% 4.9%;
-
-    --secondary: 210 40% 98%;
-    --secondary-foreground: 222.2 84% 4.9%;
-
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
   }
 }
 
@@ -118,3 +82,54 @@
   display: grid;
   place-items: center;
 }
+
+@layer base {
+  h1, h2, h3 { font-family: var(--font-display), system-ui, sans-serif; letter-spacing: 0; }
+  h2 { font-size: 1.875rem; line-height: 1.1; }
+}
+
+.asphalt {
+  border: 1px solid rgb(255 255 255 / 0.09);
+  background-color: #050912;
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+/* Painted curb stripe along the top edge */
+.curb::before {
+  content: '';
+  display: block;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, #f59e0b 0 28px, #050912 28px 56px);
+}
+
+.spotlight { position: relative; isolation: isolate; }
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgb(96 165 250 / 0.16), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.spotlight:hover::before { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Dark map: invert the light OpenStreetMap tiles, leaving pins untouched */
+.leaflet-container { background: #0b1120; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.7); }
+/* the extra element selectors outrank leaflet.css, which loads later */
+.leaflet-container div.leaflet-control-attribution,
+.leaflet-container div.leaflet-bar a { background: #131c2e; color: #cbd5e1; border-color: #26324a; }
+.leaflet-container .leaflet-control-attribution a { color: #93c5fd; }
+.pn-pin { border: 1px solid rgb(255 255 255 / 0.35); }
+
+/* Charts */
+.recharts-cartesian-grid line { stroke: #26324a; }
+.recharts-text { fill: #94a3b8; }
+.recharts-default-tooltip { background: #131c2e !important; border-color: #26324a !important; }

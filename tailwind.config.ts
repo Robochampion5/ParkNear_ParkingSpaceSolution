@@ -49,7 +49,8 @@ export default {
         'action-blue': 'rgb(var(--action-blue-rgb) / <alpha-value>)',
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-body)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: 'var(--radius)',
