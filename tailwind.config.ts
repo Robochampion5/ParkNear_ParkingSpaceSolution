@@ -7,6 +7,7 @@ export default {
   ],
   theme: {
     extend: {
+      opacity: { 8: '0.08' },
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
@@ -42,10 +43,10 @@ export default {
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         // Custom ParkNear colors
-        'deep-navy': 'var(--deep-navy)',
-        'fresh-teal': 'var(--fresh-teal)',
-        'warm-amber': 'var(--warm-amber)',
-        'action-blue': 'var(--action-blue)',
+        'deep-navy': 'rgb(var(--deep-navy-rgb) / <alpha-value>)',
+        'fresh-teal': 'rgb(var(--fresh-teal-rgb) / <alpha-value>)',
+        'warm-amber': 'rgb(var(--warm-amber-rgb) / <alpha-value>)',
+        'action-blue': 'rgb(var(--action-blue-rgb) / <alpha-value>)',
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],

@@ -34,16 +34,11 @@
 
     --radius: 0.75rem;
 
-    /* Custom color variables for ParkNear */
-    --deep-navy: 221 83% 16%; /* #0F172A */
-    --fresh-teal: 163 72% 41%; /* #10B981 */
-    --warm-amber: 45 90% 68%; /* #F59E0B */
-    --action-blue: 219 78% 51%; /* #2563EB */
-
-    --deep-navy-rgb: 15, 23, 42;
-    --fresh-teal-rgb: 16, 185, 129;
-    --warm-amber-rgb: 245, 158, 11;
-    --action-blue-rgb: 37, 99, 235;
+    /* ParkNear brand colors, as RGB channels so Tailwind opacity modifiers work */
+    --deep-navy-rgb: 15 23 42;
+    --fresh-teal-rgb: 16 185 129;
+    --warm-amber-rgb: 245 158 11;
+    --action-blue-rgb: 37 99 235;
   }
 
   .dark {
@@ -85,4 +80,41 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
+}
+
+/* Map price pins */
+.pn-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgb(15 23 42 / 0.3);
+}
+.pn-pin span {
+  background: #10b981;
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+.pn-pin-full { background: #64748b; }
+.pn-pin-full span { background: #f59e0b; }
+.pn-pin b {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  background: #16a34a;
+  border-radius: 999px;
+  width: 16px;
+  height: 16px;
+  font-size: 9px;
+  display: grid;
+  place-items: center;
 }
