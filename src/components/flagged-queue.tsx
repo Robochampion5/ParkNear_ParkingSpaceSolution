@@ -44,8 +44,8 @@ export function FlaggedQueue() {
         return (
           <div key={item.id} className="bg-card rounded-lg p-4 border border-warm-amber/40 space-y-2">
             <div className="flex justify-between gap-2">
-              <h4 className="font-medium text-deep-navy">{item.title}</h4>
-              {item.noShows >= 3 && <span className="text-[11px] font-semibold text-red-600 whitespace-nowrap">Auto-suspended</span>}
+              <h4 className="font-medium text-foreground">{item.title}</h4>
+              {item.noShows >= 3 && <span className="text-[11px] font-semibold text-red-400 whitespace-nowrap">Auto-suspended</span>}
             </div>
             <p className="text-sm text-muted-foreground">{item.detail}</p>
             <div className="flex gap-2">

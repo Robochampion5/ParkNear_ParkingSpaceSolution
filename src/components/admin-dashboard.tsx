@@ -16,7 +16,7 @@ export default function AdminDashboard() {
       </div>
       <CityStats />
       <DemandAlert idleSpaces={14}>
-        <p className="inline-block px-2 py-0.5 rounded-full bg-warm-amber/30 text-xs font-semibold text-deep-navy">Flagged zone: UB City / MG Road</p>
+        <p className="inline-block px-2 py-0.5 rounded-full bg-warm-amber/30 text-xs font-semibold text-foreground">Flagged zone: UB City / MG Road</p>
       </DemandAlert>
       <div className="grid lg:grid-cols-2 gap-4 items-start">
         <DemandHeatmap />

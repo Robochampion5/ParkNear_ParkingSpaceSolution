@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { Upload, Sparkles } from 'lucide-react';
 import { DESTINATIONS } from '@/lib/geo';
@@ -12,7 +13,7 @@ const EMPTY = {
   covered: true, secure: true, photo: '', days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as string[], start: '18:00', end: '23:00', price: '',
 };
 const input = 'w-full px-3 py-2.5 rounded-xl border border-input bg-background text-sm';
-const primary = 'w-full py-3 rounded-xl bg-deep-navy text-white font-medium hover:bg-deep-navy/90 disabled:opacity-50';
+const primary = 'w-full py-3 rounded-xl bg-action-blue text-white font-medium hover:brightness-110 disabled:opacity-50';
 const AVG_HOURS = 3.5;
 
 /** Resize before storing so a phone photo does not blow the localStorage quota. */
@@ -104,7 +105,15 @@ export default function HostForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <h3 className="text-lg font-bold text-deep-navy">List your parking space</h3>
+      <h3 className="text-2xl font-bold text-foreground">List your parking space</h3>
+      <ol className="grid grid-cols-2 gap-2 text-sm">
+        {(['details', 'pricing'] as const).map((s, i) => (
+          <li key={s} aria-current={step === s ? 'step' : undefined} className={`relative pb-2 border-b-4 border-muted ${step === s ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+            {i + 1}. {s === 'details' ? 'Your space' : 'Price'}
+            {step === s && <motion.span layoutId="host-step" className="absolute inset-x-0 -bottom-1 h-1 bg-warm-amber" />}
+          </li>
+        ))}
+      </ol>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="absolute left-[-9999px]" />
 
       {step === 'details' ? (
@@ -138,10 +147,10 @@ export default function HostForm() {
             if (file) set({ photo: await shrink(file).catch(() => '') });
           }} />
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium text-deep-navy mb-1">Recurring availability</legend>
+            <legend className="text-sm font-medium text-foreground mb-1">Recurring availability</legend>
             <div className="flex gap-1.5 flex-wrap">
               {DAYS.map((d) => (
-                <button type="button" key={d} aria-pressed={form.days.includes(d)} onClick={() => set({ days: form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d] })} className={`px-2.5 py-1 rounded-md text-xs font-medium ${form.days.includes(d) ? 'bg-deep-navy text-white' : 'bg-muted text-muted-foreground'}`}>{d}</button>
+                <button type="button" key={d} aria-pressed={form.days.includes(d)} onClick={() => set({ days: form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d] })} className={`px-2.5 py-1 rounded-md text-xs font-medium ${form.days.includes(d) ? 'bg-action-blue text-white' : 'bg-muted text-muted-foreground'}`}>{d}</button>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -149,19 +158,19 @@ export default function HostForm() {
               <label className="text-xs text-muted-foreground">End<input type="time" required className={input} value={form.end} onChange={(e) => set({ end: e.target.value })} /></label>
             </div>
           </fieldset>
-          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
           <button type="submit" className={primary}>Continue to pricing</button>
         </>
       ) : (
         <>
           <div className="rounded-2xl border border-border bg-action-blue/8 p-4 space-y-2" aria-live="polite">
-            <p className="flex items-center gap-2 font-bold text-deep-navy"><Sparkles className="w-4 h-4 text-warm-amber" />Pricing assistant</p>
+            <p className="flex items-center gap-2 font-bold text-foreground"><Sparkles className="w-4 h-4 text-warm-amber" />Pricing assistant</p>
             {loading && <p className="text-sm text-muted-foreground animate-pulse">Gemini is thinking…</p>}
             {pricing && (
               <>
-                <p className="text-sm text-deep-navy">{pricing.source === 'gemini' ? '✨ Gemini suggests' : 'Estimate:'} <strong className="text-2xl">₹{pricing.suggestedPrice}/hr</strong></p>
-                <p className="text-sm text-deep-navy/70">{pricing.reason}</p>
-                <button type="button" onClick={() => set({ price: String(pricing.suggestedPrice) })} className="px-4 py-2 rounded-xl bg-deep-navy text-white text-sm font-medium">Use this price</button>
+                <p className="text-sm text-foreground">{pricing.source === 'gemini' ? '✨ Gemini suggests' : 'Estimate:'} <strong className="text-2xl">₹{pricing.suggestedPrice}/hr</strong></p>
+                <p className="text-sm text-foreground/70">{pricing.reason}</p>
+                <button type="button" onClick={() => set({ price: String(pricing.suggestedPrice) })} className="px-4 py-2 rounded-xl bg-action-blue text-white text-sm font-medium">Use this price</button>
               </>
             )}
           </div>

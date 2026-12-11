@@ -24,7 +24,7 @@ export default function AreaTable() {
                 <td>{a.demand}</td>
                 <td>{a.supply}</td>
                 <td>+{a.growth}%</td>
-                <td>{short ? <span className="px-2 py-0.5 rounded-full bg-warm-amber/20 text-amber-700 text-xs font-semibold">Recruit hosts</span> : <span className="text-xs text-muted-foreground">Balanced</span>}</td>
+                <td>{short ? <span className="px-2 py-0.5 rounded-full bg-warm-amber/20 text-warm-amber text-xs font-semibold">Recruit hosts</span> : <span className="text-xs text-muted-foreground">Balanced</span>}</td>
               </tr>
             );
           })}

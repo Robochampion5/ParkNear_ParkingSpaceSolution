@@ -32,7 +32,7 @@ export default function HostDashboard() {
     <div className="space-y-6">
       <DemandAlert idleSpaces={idle.reduce((s, l) => s + l.totalSpots, 0) || 14} onAlert={autoList}>
         {idle.length > 0 && (
-          <button onClick={() => openIdle(false)} className="px-4 py-2 rounded-xl bg-deep-navy text-white text-sm font-medium">Open my idle listings for today</button>
+          <button onClick={() => openIdle(false)} className="px-4 py-2 rounded-xl bg-action-blue text-white text-sm font-medium">Open my idle listings for today</button>
         )}
       </DemandAlert>
       <div className="grid gap-6 lg:grid-cols-[380px_1fr] items-start">

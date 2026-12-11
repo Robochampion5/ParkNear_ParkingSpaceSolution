@@ -16,7 +16,7 @@ export function HostListings() {
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-bold text-deep-navy">Your listings</h3>
+      <h3 className="text-lg font-bold text-foreground">Your listings</h3>
       {listings.length === 0 && <EmptyListings />}
 
       {listings.map((l) => {
@@ -32,7 +32,7 @@ export function HostListings() {
               <div className="flex gap-3">
                 {l.photo && <img src={l.photo} alt="" className="w-14 h-14 rounded-lg object-cover" />}
                 <div>
-                  <h4 className="font-semibold text-deep-navy">{l.name}</h4>
+                  <h4 className="font-semibold text-foreground">{l.name}</h4>
                   <p className="text-xs text-muted-foreground">₹{l.pricePerHour}/hr · {l.totalSpots} spots ({l.evSpots} EV) · {l.days.join(', ')} {l.start}–{l.end}</p>
                   <p className="text-xs text-muted-foreground">Reliability {reliability} / 5 · Earned ₹{earned.toLocaleString('en-IN')}</p>
                 </div>
@@ -46,7 +46,7 @@ export function HostListings() {
                 {live ? 'Close for today' : 'Open for today'}
               </button>
               <button onClick={() => update(l.id, { paused: !l.paused })} className="px-3 py-1.5 rounded-lg border border-border font-medium">{l.paused ? 'Resume' : 'Pause'}</button>
-              <button onClick={() => setListings((p) => p.filter((x) => x.id !== l.id))} className="px-3 py-1.5 rounded-lg border border-border font-medium text-red-600">Remove</button>
+              <button onClick={() => setListings((p) => p.filter((x) => x.id !== l.id))} className="px-3 py-1.5 rounded-lg border border-border font-medium text-red-400">Remove</button>
               <label className="flex items-center gap-2"><input type="checkbox" checked={l.autoList} onChange={(e) => update(l.id, { autoList: e.target.checked })} />Auto-list when demand is high</label>
             </div>
             {/* Booking requests */}
@@ -56,7 +56,7 @@ export function HostListings() {
                 {b.needsApproval ? (
                   <span className="flex gap-2">
                     <button className="font-semibold text-fresh-teal" onClick={() => setBookings((p) => p.map((x) => (x.id === b.id ? { ...x, needsApproval: false } : x)))}>Approve</button>
-                    <button className="font-semibold text-red-600" onClick={() => setBookings((p) => p.map((x) => (x.id === b.id ? { ...x, status: 'cancelled' } : x)))}>Decline</button>
+                    <button className="font-semibold text-red-400" onClick={() => setBookings((p) => p.map((x) => (x.id === b.id ? { ...x, status: 'cancelled' } : x)))}>Decline</button>
                   </span>
                 ) : (
                   <span className="text-fresh-teal font-medium">Confirmed</span>
@@ -70,13 +70,13 @@ export function HostListings() {
       <div className="bg-card/70 rounded-xl p-4 border border-border/60 space-y-3">
         <p className="text-xs uppercase text-muted-foreground">Sample data</p>
         <div className="flex justify-between text-sm">
-          <h4 className="font-semibold text-deep-navy">{SAMPLE.facility.name}</h4>
+          <h4 className="font-semibold text-foreground">{SAMPLE.facility.name}</h4>
           <span>Today ₹{SAMPLE.today.toLocaleString('en-IN')} · Week ₹{SAMPLE.week.toLocaleString('en-IN')}</span>
         </div>
         <p className="text-xs text-muted-foreground">Occupancy this week · Reliability {SAMPLE.facility.reliability} / 5</p>
         <div className="grid grid-cols-7 gap-1 text-center text-[11px]">
           {SAMPLE.occupancy.map((pct, i) => (
-            <div key={DAYS[i]} className="rounded-md py-2 text-deep-navy" style={{ backgroundColor: `rgb(16 185 129 / ${pct / 130})` }}>
+            <div key={DAYS[i]} className="rounded-md py-2 text-foreground" style={{ backgroundColor: `rgb(16 185 129 / ${pct / 130})` }}>
               <div className="font-semibold">{DAYS[i]}</div>{pct}%
             </div>
           ))}
