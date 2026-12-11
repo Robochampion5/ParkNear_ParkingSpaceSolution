@@ -1,48 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { facilities } from '@/data/facilities';
+import { askGemini, clean, rateLimited } from '@/lib/gemini';
+import { todaysPeak } from '@/lib/demand';
 
 export async function POST(req: NextRequest) {
-  try {
-    const { location, type, capacity, nearbyDemandContext } = await req.json();
-    const key = process.env.GEMINI_API_KEY;
+  if (rateLimited(req)) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+  const body = await req.json().catch(() => ({}));
+  const location = clean(body.location, 'central Bengaluru');
+  const type = clean(body.type, 'underground lot', 40);
+  const capacity = Math.min(Math.max(Number(body.capacity) || 20, 1), 5000);
+  const ev = Boolean(body.ev);
 
-    const prompt = `Suggest a price per hour (INR) for a parking facility at ${location || 'urban Bangalore'} (${type || 'underground lot'}), capacity ~${capacity || 60} spots, with nearby context: "${nearbyDemandContext || 'high office traffic'}". Respond with exactly two lines: PRICE: [number] REASON: [one sentence tied to demand].`;
+  const comparables = facilities.filter((f) => f.type === type);
+  const base = comparables.length ? comparables : facilities;
+  const average = base.reduce((sum, f) => sum + f.pricePerHour, 0) / base.length;
+  const peak = todaysPeak();
 
-    let suggestedPrice = 45;
-    let reason = 'Standard pricing for this capacity and area (demo fallback)';
+  const ai = await askGemini<{ price: number; reason: string }>(
+    `Suggest an hourly parking price in INR for a ${type} at ${location}, Bengaluru, with ${capacity} spots${ev ? ' including EV charging' : ''}. ` +
+      `Competing listings: ${base.map((f) => `${f.name} ₹${f.pricePerHour}`).join(', ')}. ` +
+      `Today's peak demand index is ${peak.intensity}/100 during ${peak.timeRange}. Reason: one sentence tied to demand.`,
+    { price: { type: 'INTEGER' }, reason: { type: 'STRING' } },
+  );
 
-    if (key) {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000); // 8s timeout for demo reliability
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { temperature: 0.3, maxOutputTokens: 256 },
-            }),
-            signal: controller.signal,
-          }
-        );
-        clearTimeout(timeout);
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const priceMatch = text.match(/PRICE:\s*(\d+)/i);
-        const reasonMatch = text.match(/REASON:\s*(.+)/i);
-        if (priceMatch) suggestedPrice = parseInt(priceMatch[1], 10);
-        if (reasonMatch) reason = reasonMatch[1].trim();
-      } catch (e) {
-        // Network / timeout / abort → fallback handled below
-      }
-    }
-
-    return NextResponse.json({ suggestedPrice, reason });
-  } catch {
-    return NextResponse.json({
-      suggestedPrice: 45,
-      reason: 'Standard pricing for this capacity and area (demo fallback — no API key or network error)',
-    });
+  if (ai && ai.price > 0 && ai.price < 1000) {
+    return NextResponse.json({ suggestedPrice: Math.round(ai.price), reason: ai.reason, source: 'gemini' });
   }
+
+  const price = Math.round((average * (peak.intensity >= 75 ? 1.1 : 1) + (ev ? 5 : 0)) / 5) * 5;
+  return NextResponse.json({
+    suggestedPrice: price,
+    reason: `Based on ${base.length} comparable listings (avg ₹${Math.round(average)}/hr) and today's peak demand of ${peak.intensity}/100${ev ? ', plus an EV premium' : ''}.`,
+    source: 'estimate',
+  });
 }
