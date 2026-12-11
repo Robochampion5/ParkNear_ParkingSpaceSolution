@@ -1,5 +1,4 @@
 import { Search, Compass } from 'lucide-react';
-import { EmptySearch } from './empty-states';
 
 export default function NotFound() {
   return (

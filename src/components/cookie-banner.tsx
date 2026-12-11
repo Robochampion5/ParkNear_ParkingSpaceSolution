@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false);
+  const [accepted, setAccepted] = useState(false);
 
   useEffect(() => {
     const consent = localStorage.getItem('cookieConsent');
     if (!consent) setVisible(true);
+    setAccepted(consent === 'accepted');
   }, []);
 
   const accept = () => {
     localStorage.setItem('cookieConsent', 'accepted');
+    setAccepted(true);
     setVisible(false);
   };
 
@@ -21,15 +24,16 @@ export default function CookieBanner() {
     setVisible(false);
   };
 
-  if (!visible) return null;
+  // Analytics loads only after consent.
+  if (!visible) return accepted ? <Analytics /> : null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-deep-navy/95 text-white backdrop-blur-md shadow-2xl border-t border-white/10 px-4 py-4 md:px-8 md:py-5 animate-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-0 left-0 right-0 z-[1050] bg-deep-navy/95 text-white backdrop-blur-md shadow-2xl border-t border-white/10 px-4 py-4 md:px-8 md:py-5 animate-in slide-in-from-bottom-4 duration-300">
       <div className="max-w-5xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="flex-1">
           <h4 className="font-bold text-sm md:text-base mb-1">Cookie Preferences</h4>
           <p className="text-xs md:text-sm text-white/70 leading-relaxed max-w-2xl">
-            We use cookies to improve your experience — showing nearby spots faster and remembering preferences. You can decline without losing core booking features.
+            Bookings and listings are saved in your browser. If you accept, we also load anonymous usage analytics. Declining keeps every booking feature.
           </p>
         </div>
         <div className="flex gap-2 shrink-0">

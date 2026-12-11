@@ -170,6 +170,13 @@ function Toast({ message, onDismiss }: { message: string; onDismiss: () => void 
 // ─── Step content components ──────────────────────────────────────────────────
 
 function Step1() {
+  const [seconds, setSeconds] = useState(10 * 60);
+  useEffect(() => {
+    // Accelerated: one real second = ten simulated seconds.
+    const t = setInterval(() => setSeconds((s) => Math.max(0, s - 10)), 1000);
+    return () => clearInterval(t);
+  }, []);
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground max-w-lg">
@@ -199,6 +206,9 @@ function Step1() {
           </div>
           <div className="text-xs font-medium text-fresh-teal/70">Upcoming</div>
         </div>
+      </div>
+      <div className="text-center text-sm font-semibold text-deep-navy tabular-nums" role="timer">
+        Buffer window: {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} remaining
       </div>
       {/* Buffer callout */}
       <div className="flex items-start gap-2 bg-warm-amber/8 border border-warm-amber/25 rounded-xl px-4 py-3 text-xs text-warm-amber/90">
@@ -354,7 +364,7 @@ function Step4({ path, onTriggerOverstay }: { path: Path; onTriggerOverstay: () 
 
 function Step5() {
   const [charge, setCharge] = useState(0);
-  const targetCharge = 90; // ₹ per extra 30 min
+  const targetCharge = 15; // ₹45/hr billed per minute: 20 min past the buffer
 
   useEffect(() => {
     let frame: ReturnType<typeof requestAnimationFrame>;
@@ -388,21 +398,21 @@ function Step5() {
           <div className="text-3xl font-bold text-destructive tabular-nums">
             ₹{charge}
           </div>
-          <div className="text-[10px] text-muted-foreground">per 30 min overstay increment</div>
+          <div className="text-[10px] text-muted-foreground">20 min past the buffer at ₹0.75/min</div>
         </div>
         {/* Reliability score */}
         <div className="bg-card border border-border/60 rounded-xl p-4 space-y-1">
-          <div className="text-xs text-muted-foreground">Reliability score</div>
+          <div className="text-xs text-muted-foreground">Renter A trust score</div>
           <div className="flex items-end gap-1">
             <span className="text-3xl font-bold text-warm-amber tabular-nums">4.6</span>
             <span className="text-sm text-destructive mb-0.5">↓ 4.3</span>
           </div>
-          <div className="text-[10px] text-muted-foreground">Affects host confidence in future bookings</div>
+          <div className="text-[10px] text-muted-foreground">Repeat overstays remove instant booking</div>
         </div>
       </div>
 
       <div className="text-[11px] text-muted-foreground leading-relaxed">
-        Renter B, already rerouted in the previous step, was not affected. The charge and score change apply to Renter A's account only.
+        Renter B is offered the next-nearest facility. The charge and score change apply to Renter A's account only.
       </div>
     </div>
   );
@@ -437,7 +447,7 @@ export default function HandoffDemo() {
     // step 3 → handled by path buttons
     // step 4 → handled by overstay link or end
     // step 5 → restart
-    else if (step === 5) {
+    else if (step >= 4) {
       setStep(1);
       setPath(null);
     }
