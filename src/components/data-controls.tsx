@@ -27,7 +27,7 @@ export default function DataControls() {
 
   return (
     <section className="rounded-xl border border-border p-4 space-y-3">
-      <h2 className="font-semibold text-deep-navy">Your data</h2>
+      <h2 className="text-xl font-semibold text-foreground">Your data</h2>
       <div className="flex gap-3">
         <button onClick={exportData} className="px-4 py-2 rounded-xl border border-border text-sm font-medium">View / export my data</button>
         <button onClick={deleteData} className="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-medium">Delete my data</button>

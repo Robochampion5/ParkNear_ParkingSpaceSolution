@@ -42,8 +42,8 @@ function TimelineBar({ step, path }: { step: StepId; path: Path }) {
             overstay
               ? "bg-destructive/20 text-destructive flex-[3]"
               : aEnded
-              ? "bg-deep-navy/8 text-muted-foreground flex-[3]"
-              : "bg-action-blue/15 text-action-blue flex-[3]"
+              ? "bg-foreground/8 text-muted-foreground flex-[3]"
+              : "bg-action-blue/15 text-blue-400 flex-[3]"
           }`}
         >
           <span
@@ -159,7 +159,7 @@ function Toast({ message, onDismiss }: { message: string; onDismiss: () => void 
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -8, scale: 0.96 }}
       transition={{ type: "spring", stiffness: 320, damping: 28 }}
-      className="absolute top-0 right-0 flex items-center gap-2 bg-deep-navy text-white text-xs font-medium rounded-xl px-3.5 py-2.5 shadow-lg z-20"
+      className="absolute top-0 right-0 flex items-center gap-2 bg-action-blue text-white text-xs font-medium rounded-xl px-3.5 py-2.5 shadow-lg z-20"
     >
       <CheckCircle className="w-3.5 h-3.5 text-fresh-teal shrink-0" />
       {message}
@@ -180,26 +180,26 @@ function Step1() {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground max-w-lg">
-        Two back-to-back bookings at <strong className="text-deep-navy">UB City Underground</strong>.
+        Two back-to-back bookings at <strong className="text-foreground">UB City Underground</strong>.
         A 5–10 minute buffer is automatically inserted between them so handoffs stay smooth.
       </p>
       <div className="grid grid-cols-2 gap-3">
         {/* Renter A card */}
         <div className="bg-action-blue/8 border border-action-blue/20 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-action-blue/20 text-action-blue text-xs font-bold flex items-center justify-center">A</span>
-            <span className="text-sm font-semibold text-deep-navy">Renter A</span>
+            <span className="w-6 h-6 rounded-full bg-action-blue/20 text-blue-400 text-xs font-bold flex items-center justify-center">A</span>
+            <span className="text-sm font-semibold text-foreground">Renter A</span>
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="w-3 h-3" /> 2:00 pm – 5:00 pm · slot ends in 5 min
           </div>
-          <div className="text-xs font-medium text-action-blue">Currently parked</div>
+          <div className="text-xs font-medium text-blue-400">Currently parked</div>
         </div>
         {/* Renter B card */}
         <div className="bg-fresh-teal/8 border border-fresh-teal/20 rounded-xl p-4 space-y-1.5">
           <div className="flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-fresh-teal/20 text-fresh-teal text-xs font-bold flex items-center justify-center">B</span>
-            <span className="text-sm font-semibold text-deep-navy">Renter B</span>
+            <span className="text-sm font-semibold text-foreground">Renter B</span>
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1">
             <Clock className="w-3 h-3" /> 5:00 pm – 7:00 pm · starts soon
@@ -207,7 +207,7 @@ function Step1() {
           <div className="text-xs font-medium text-fresh-teal/70">Upcoming</div>
         </div>
       </div>
-      <div className="text-center text-sm font-semibold text-deep-navy tabular-nums" role="timer">
+      <div className="text-center text-sm font-semibold text-foreground tabular-nums" role="timer">
         Buffer window: {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} remaining
       </div>
       {/* Buffer callout */}
@@ -244,9 +244,9 @@ function Step2({ onToast }: { onToast: () => void }) {
         <span className="ml-auto text-xs text-muted-foreground">5:03 pm</span>
       </div>
       {/* Phone mockup — Renter A's action */}
-      <div className="bg-deep-navy/[0.04] border border-border/60 rounded-xl p-4 space-y-2">
+      <div className="bg-foreground/[0.04] border border-border/60 rounded-xl p-4 space-y-2">
         <div className="text-[11px] font-medium text-muted-foreground mb-2">Renter A's device</div>
-        <div className="bg-card rounded-lg border border-border/50 px-3 py-2.5 text-sm text-deep-navy">
+        <div className="bg-card rounded-lg border border-border/50 px-3 py-2.5 text-sm text-foreground">
           ⏱ Your booking at UB City ended 3 min ago. Are you still there?
         </div>
         <motion.button
@@ -256,7 +256,7 @@ function Step2({ onToast }: { onToast: () => void }) {
           className={`w-full py-2.5 rounded-lg text-sm font-medium transition-colors ${
             tapped
               ? "bg-fresh-teal/20 text-fresh-teal border border-fresh-teal/30 cursor-default"
-              : "bg-deep-navy text-white hover:bg-deep-navy/90 active:bg-deep-navy"
+              : "bg-action-blue text-white hover:brightness-110 active:bg-action-blue"
           }`}
         >
           {tapped ? "✓ Sent — running 10 min late" : "I'm running 10 min late"}
@@ -280,13 +280,13 @@ function Step3({ onChoose }: { onChoose: (p: Path) => void }) {
         className="bg-card border border-border/60 rounded-xl p-4 shadow-sm space-y-3"
       >
         <div className="text-[11px] font-medium text-muted-foreground">Renter B's device</div>
-        <div className="text-sm text-deep-navy leading-snug">
+        <div className="text-sm text-foreground leading-snug">
           <span className="font-semibold">Your spot may be occupied a few extra minutes</span> — Renter A is running late. We've extended the buffer window to cover you.
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
             onClick={() => onChoose("wait")}
-            className="py-2.5 rounded-lg text-sm font-medium border border-border/60 text-deep-navy hover:bg-muted/50 transition-colors"
+            className="py-2.5 rounded-lg text-sm font-medium border border-border/60 text-foreground hover:bg-muted/50 transition-colors"
           >
             Wait
           </button>
@@ -323,10 +323,10 @@ function Step4({ path, onTriggerOverstay }: { path: Path; onTriggerOverstay: () 
         >
           <div className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-fresh-teal" />
-            <span className="text-sm font-semibold text-deep-navy">Rebooked instantly</span>
+            <span className="text-sm font-semibold text-foreground">Rebooked instantly</span>
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1">
-            <MapPin className="w-3 h-3 text-action-blue" />
+            <MapPin className="w-3 h-3 text-blue-400" />
             {ALTERNATE_FACILITY.name} · {ALTERNATE_FACILITY.distance} · {ALTERNATE_FACILITY.price}
           </div>
           <div className="text-xs text-fresh-teal">Original price honored. No re-booking fee.</div>
@@ -340,11 +340,11 @@ function Step4({ path, onTriggerOverstay }: { path: Path; onTriggerOverstay: () 
           <div className="bg-fresh-teal/8 border border-fresh-teal/25 rounded-xl p-4 space-y-1.5">
             <div className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-fresh-teal" />
-              <span className="text-sm font-semibold text-deep-navy">Renter A checked out — 5:08 pm</span>
+              <span className="text-sm font-semibold text-foreground">Renter A checked out — 5:08 pm</span>
             </div>
             <div className="text-xs text-muted-foreground">Within the grace window. No overstay charge applied.</div>
           </div>
-          <div className="bg-action-blue/8 border border-action-blue/20 rounded-xl p-3 text-xs text-action-blue/90">
+          <div className="bg-action-blue/8 border border-action-blue/20 rounded-xl p-3 text-xs text-blue-400/90">
             Renter B's booking started at 5:10 pm as planned. Reliability score unchanged for both.
           </div>
         </motion.div>
@@ -465,14 +465,14 @@ export default function HandoffDemo() {
         {/* Header */}
         <div className="border-b border-border/50 px-6 py-4 flex items-center justify-between">
           <div>
-            <h2 className="font-semibold text-deep-navy">How Handoffs Work</h2>
+            <h2 className="font-semibold text-foreground">How Handoffs Work</h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Booking-buffer &amp; overstay handling — live simulation
             </p>
           </div>
           <button
             onClick={handleRestart}
-            className="text-xs text-muted-foreground hover:text-deep-navy transition-colors"
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             Restart
           </button>
@@ -523,7 +523,7 @@ export default function HandoffDemo() {
                 onClick={handleNext}
                 className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors shadow-sm ${
                   step === 5
-                    ? "bg-deep-navy/10 text-deep-navy hover:bg-deep-navy/15"
+                    ? "bg-foreground/10 text-foreground hover:bg-foreground/15"
                     : step === 4
                     ? "bg-fresh-teal text-white hover:bg-fresh-teal/90"
                     : "bg-action-blue text-white hover:bg-action-blue/90 shadow-action-blue/20"
