@@ -1,5 +1,6 @@
 import { Facility } from '@/data/facilities';
-import { MapPin, Star, Umbrella, Shield, Zap, ArrowRight, Heart, ShieldCheck } from 'lucide-react';
+import { Star, Heart, ShieldCheck } from 'lucide-react';
+import Spotlight from '@/components/ui/spotlight';
 
 export type NearbyFacility = Facility & {
   distanceMeters: number;
@@ -19,54 +20,48 @@ interface Props {
 
 export function DiscoveryCard({ f, onBook, favorite, onFavorite, alternative }: Props) {
   const full = f.available === 0;
-  const ratio = f.available / f.totalSpots;
-  const [label, color] = full
-    ? ['Full', 'bg-deep-navy/10 text-deep-navy']
-    : ratio >= 0.25
-      ? ['High availability', 'bg-fresh-teal/15 text-fresh-teal']
-      : ['Filling fast', 'bg-warm-amber/20 text-amber-700'];
+  const low = f.available / f.totalSpots < 0.25;
+  const tone = full ? 'text-white/50' : low ? 'text-warm-amber' : 'text-fresh-teal';
+  const features = [f.covered && 'Covered', f.secure && 'Gated', f.evSpots > 0 && `${f.availableEv} EV bays`].filter(Boolean).join(', ');
 
   return (
-    <article className="bg-card rounded-2xl border border-border/60 shadow-sm hover:shadow-lg transition-shadow p-5 space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <span className={`text-xs font-medium px-2 py-0.5 rounded ${color}`}>{label}</span>
-          <h3 className="text-lg font-bold text-deep-navy mt-1">{f.name}</h3>
-          <p className="text-xs text-muted-foreground capitalize">{f.type} · {f.address}</p>
+    <Spotlight className="flex overflow-hidden rounded-2xl border border-border bg-card shadow-sm hover:border-foreground/40 transition-colors">
+      {/* Availability board, like the one at a lot entrance */}
+      <div className="asphalt w-24 shrink-0 flex flex-col items-center justify-center text-center py-4">
+        <span className={`font-display font-bold leading-none tabular-nums ${full ? 'text-3xl' : 'text-5xl'} ${tone}`}>{full ? 'Full' : f.available}</span>
+        {!full && <span className="text-xs text-white/60">bays free</span>}
+      </div>
+
+      <div className="flex-1 min-w-0 p-4 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-2xl font-semibold leading-tight text-foreground">{f.name}</h3>
+            <p className="text-sm text-muted-foreground"><span className="inline-block first-letter:uppercase">{f.type}</span>, {f.walkMinutes} min walk ({f.distanceMeters}m)</p>
+          </div>
+          <button onClick={onFavorite} aria-pressed={favorite} aria-label={favorite ? `Unsave ${f.name}` : `Save ${f.name}`} className="p-1.5 rounded-full hover:bg-muted">
+            <Heart className={`w-4 h-4 ${favorite ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
+          </button>
         </div>
-        <button onClick={onFavorite} aria-pressed={favorite} aria-label={favorite ? `Unsave ${f.name}` : `Save ${f.name}`} className="p-2 rounded-full hover:bg-muted">
-          <Heart className={`w-4 h-4 ${favorite ? 'fill-red-500 text-red-500' : 'text-muted-foreground'}`} />
-        </button>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-deep-navy/90">
-        <span className="font-semibold">₹{f.pricePerHour}/hr</span>
-        <span className="flex items-center gap-1"><MapPin className="w-4 h-4 text-action-blue" />{f.distanceMeters}m · {f.walkMinutes} min walk</span>
-        <span className="flex items-center gap-1"><Star className="w-4 h-4 fill-warm-amber text-warm-amber" />{f.rating ? f.rating.toFixed(1) : 'New'}</span>
-        <span className="flex items-center gap-1" title="Was the spot available as scheduled?"><ShieldCheck className="w-4 h-4 text-fresh-teal" />Reliability {f.reliability.toFixed(1)}</span>
-      </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground/80">
+          <span className="flex items-center gap-1"><Star className="w-4 h-4 fill-warm-amber text-warm-amber" />{f.rating ? f.rating.toFixed(1) : 'New'}</span>
+          <span className="flex items-center gap-1" title="Was the spot available as scheduled?"><ShieldCheck className="w-4 h-4 text-fresh-teal" />{f.reliability.toFixed(1)} reliable</span>
+          {features && <span className="text-muted-foreground">{features}</span>}
+        </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-        <span className="font-semibold text-deep-navy">{f.available} spots available ({f.availableEv} EV)</span>
-        {f.covered && <span className="inline-flex items-center gap-1"><Umbrella className="w-3 h-3" />Covered</span>}
-        {f.secure && <span className="inline-flex items-center gap-1"><Shield className="w-3 h-3" />Secure</span>}
-        {f.evSpots > 0 && <span className="inline-flex items-center gap-1 text-green-700 font-semibold"><Zap className="w-3 h-3" />EV charging</span>}
-      </div>
-
-      {full ? (
-        <div className="rounded-xl bg-warm-amber/10 border border-warm-amber/30 p-3 text-xs space-y-2">
-          <p className="text-deep-navy">This facility is full.</p>
-          {alternative && (
-            <button onClick={() => onBook(alternative)} className="w-full py-2 rounded-lg bg-action-blue text-white font-medium">
-              Book next nearest: {alternative.name} ({alternative.distanceMeters}m)
-            </button>
+        <div className="flex items-end justify-between gap-3 pt-1">
+          <p className="font-display text-3xl font-bold text-foreground">₹{f.pricePerHour}<span className="text-base font-semibold text-muted-foreground"> /hr</span></p>
+          {!full && (
+            <button onClick={() => onBook(f)} className="rounded-lg bg-action-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-action-blue active:scale-95 transition">Book bay</button>
           )}
         </div>
-      ) : (
-        <button onClick={() => onBook(f)} className="w-full py-3 rounded-xl bg-deep-navy text-white font-medium text-sm hover:bg-deep-navy/90 active:scale-[0.99] transition flex items-center justify-center gap-2">
-          Book spot <ArrowRight className="w-4 h-4" />
-        </button>
-      )}
-    </article>
+
+        {full && alternative && (
+          <button onClick={() => onBook(alternative)} className="w-full rounded-lg bg-action-blue px-3 py-2 text-sm font-semibold text-white">
+            Book next nearest: {alternative.name} ({alternative.distanceMeters}m)
+          </button>
+        )}
+      </div>
+    </Spotlight>
   );
 }

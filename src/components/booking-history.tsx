@@ -9,7 +9,7 @@ import { BOOKINGS_KEY, NO_BOOKINGS, Booking, isOpen, formatWindow, overstayCharg
 import { directionsUrl } from '@/lib/geo';
 import { useStored } from '@/lib/store';
 
-const btn = 'px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-deep-navy hover:bg-muted';
+const btn = 'px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-foreground hover:bg-muted';
 
 function Review({ onSubmit }: { onSubmit: (r: NonNullable<Booking['review']>) => void }) {
   const [stars, setStars] = useState(5);
@@ -54,17 +54,17 @@ export default function BookingHistory({ nearby }: { nearby: NearbyFacility[] })
         return (
           <article key={b.id} className="bg-card rounded-2xl border border-border/60 shadow-sm p-5 space-y-3">
             <div className="flex justify-between items-start gap-2">
-              <h3 className="font-bold text-deep-navy">{b.facilityName}</h3>
-              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isOpen(b) ? 'bg-fresh-teal/20 text-fresh-teal' : 'bg-deep-navy/10 text-deep-navy'}`}>
+              <h3 className="font-bold text-foreground">{b.facilityName}</h3>
+              <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${isOpen(b) ? 'bg-fresh-teal/20 text-fresh-teal' : 'bg-foreground/10 text-foreground'}`}>
                 {b.needsApproval && b.status === 'upcoming' ? 'awaiting host' : b.status}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">{b.id} · {b.address}</p>
-            <p className="flex items-center gap-1 text-sm"><Clock className="w-3.5 h-3.5 text-action-blue" />{formatWindow(b)}</p>
+            <p className="flex items-center gap-1 text-sm"><Clock className="w-3.5 h-3.5 text-blue-400" />{formatWindow(b)}</p>
 
             {/* Receipt */}
             <div className="text-sm">
-              <p className="font-semibold text-deep-navy">₹{b.pricePerHour * b.hours + (b.overstayCharge ?? 0)}</p>
+              <p className="font-semibold text-foreground">₹{b.pricePerHour * b.hours + (b.overstayCharge ?? 0)}</p>
               <p className="text-xs text-muted-foreground">{b.hours} hr × ₹{b.pricePerHour}{b.overstayCharge ? ` + ₹${b.overstayCharge} overstay` : ''} · {b.spotType === 'ev' ? 'EV spot' : 'Regular spot'}</p>
             </div>
 
@@ -86,11 +86,11 @@ export default function BookingHistory({ nearby }: { nearby: NearbyFacility[] })
                     </>
                   )}
                 </div>
-                {b.runningLateMin && <p className="text-xs text-amber-700">You reported running {b.runningLateMin} min late.</p>}
+                {b.runningLateMin && <p className="text-xs text-warm-amber">You reported running {b.runningLateMin} min late.</p>}
                 <div className="flex gap-4 text-xs font-medium">
-                  <a href={directionsUrl(b.lat, b.lng)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-action-blue"><Navigation className="w-3 h-3" />Navigate</a>
-                  <a href={`mailto:hello@parknnear.in?subject=${encodeURIComponent(`SOS: booking ${b.id}`)}`} className="inline-flex items-center gap-1 text-red-600"><LifeBuoy className="w-3 h-3" />SOS / Support</a>
-                  <a href="tel:112" className="text-red-600">Emergency 112</a>
+                  <a href={directionsUrl(b.lat, b.lng)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-blue-400"><Navigation className="w-3 h-3" />Navigate</a>
+                  <a href={`mailto:hello@parknnear.in?subject=${encodeURIComponent(`SOS: booking ${b.id}`)}`} className="inline-flex items-center gap-1 text-red-400"><LifeBuoy className="w-3 h-3" />SOS / Support</a>
+                  <a href="tel:112" className="text-red-400">Emergency 112</a>
                 </div>
                 {b.status === 'upcoming' && alt && <p className="text-xs text-muted-foreground">Backup if your spot is still occupied: {alt.name} ({alt.distanceMeters}m).</p>}
               </>

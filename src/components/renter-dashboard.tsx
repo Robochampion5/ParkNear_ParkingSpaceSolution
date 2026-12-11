@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useSearchParams } from 'next/navigation';
 import { CalendarDays, Search, Bus, Footprints } from 'lucide-react';
 import { MapView } from './map-view';
 import { DiscoveryCard, NearbyFacility } from './discovery/discovery-card';
@@ -19,13 +21,14 @@ const FILTERS = ['Covered', 'EV Charging', 'Secure', 'Saved'] as const;
 const NO_SHOW_LIMIT = 3;
 
 const chip = (on: boolean) =>
-  `px-3 py-1.5 rounded-full text-xs font-medium border transition ${on ? 'bg-deep-navy text-white border-deep-navy' : 'bg-card text-deep-navy border-border hover:border-deep-navy/40'}`;
+  `px-3 py-1.5 rounded-full text-xs font-medium border transition ${on ? 'bg-action-blue text-white border-action-blue' : 'bg-card text-foreground border-border hover:border-foreground/40'}`;
 
 export default function RenterDashboard() {
   const [bookings] = useStored(BOOKINGS_KEY, NO_BOOKINGS);
   const [listings] = useStored(LISTINGS_KEY, NO_LISTINGS);
   const [favorites, setFavorites] = useStored('parknear_favorites', NO_FAVORITES);
-  const [destination, setDestination] = useState(DESTINATIONS[0]);
+  const to = useSearchParams().get('to');
+  const [destination, setDestination] = useState(() => DESTINATIONS.find((d) => d.name === to) ?? DESTINATIONS[0]);
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState('');
   const [sort, setSort] = useState<(typeof SORTS)[number]>('Nearest');
@@ -89,7 +92,7 @@ export default function RenterDashboard() {
       <div className="bg-card rounded-xl p-5 border border-border/50 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-semibold">Find Parking</h2>
-          <button onClick={() => setShowBookings(!showBookings)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-deep-navy/10 text-deep-navy font-medium text-sm hover:bg-deep-navy/20">
+          <button onClick={() => setShowBookings(!showBookings)} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-foreground/10 text-foreground font-medium text-sm hover:bg-foreground/20">
             <CalendarDays className="w-4 h-4" />
             {showBookings ? 'Back to search' : `My Bookings (${bookings.filter(isOpen).length})`}
           </button>
@@ -101,7 +104,7 @@ export default function RenterDashboard() {
               <datalist id="destinations">{DESTINATIONS.map((d) => <option key={d.name} value={d.name} />)}</datalist>
               <button className="px-4 rounded-xl bg-action-blue text-white text-sm font-medium inline-flex items-center gap-2 hover:bg-action-blue/90"><Search className="w-4 h-4" />Search</button>
             </form>
-            {searchError && <p role="alert" className="text-xs text-red-600">{searchError}</p>}
+            {searchError && <p role="alert" className="text-xs text-red-400">{searchError}</p>}
             <div className="flex flex-wrap gap-2">
               {SORTS.map((s) => <button key={s} onClick={() => setSort(s)} aria-pressed={sort === s} className={chip(sort === s)}>{s}</button>)}
               <span className="w-px bg-border mx-1" />
@@ -129,10 +132,10 @@ export default function RenterDashboard() {
             <MapView destination={destination} facilities={results} radius={radius} onSelect={select} />
           </div>
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">{results.length} facilities near <strong className="text-deep-navy">{destination.name}</strong></p>
+            <p className="text-sm text-muted-foreground">{results.length} facilities near <strong className="text-foreground">{destination.name}</strong></p>
             {lastMile && (
               <div className="rounded-2xl border border-action-blue/30 bg-action-blue/8 p-4 space-y-3 text-sm">
-                <p className="font-semibold text-deep-navy">No free spot within {radius}m. Park a bit further and connect.</p>
+                <p className="font-semibold text-foreground">No free spot within {radius}m. Park a bit further and connect.</p>
                 <p>{lastMile.name} — {(lastMile.distanceMeters / 1000).toFixed(1)} km from {destination.name}, ₹{lastMile.pricePerHour}/hr</p>
                 <p className="flex items-center gap-2 text-xs"><Bus className="w-4 h-4" />Partner e-rickshaw: ~{Math.max(3, Math.round(lastMile.distanceMeters / 250))} min, about ₹{Math.round(15 + lastMile.distanceMeters / 100)}</p>
                 <p className="flex items-center gap-2 text-xs"><Footprints className="w-4 h-4" />Or walk {lastMile.walkMinutes} min</p>
@@ -141,14 +144,16 @@ export default function RenterDashboard() {
             )}
             {results.length === 0 && !lastMile && <EmptySearch />}
             {results.map((f) => (
+              // Cards glide to their new place when the sort or filters change.
+              <motion.div key={f.id} layout="position" transition={{ type: 'spring', stiffness: 350, damping: 34 }}>
               <DiscoveryCard
-                key={f.id}
                 f={f}
                 onBook={select}
                 favorite={favorites.includes(f.id)}
                 onFavorite={() => setFavorites((p) => (p.includes(f.id) ? p.filter((x) => x !== f.id) : [...p, f.id]))}
                 alternative={f.available === 0 ? nearby.find((x) => x.available > 0 && x.id !== f.id) : undefined}
               />
+              </motion.div>
             ))}
           </div>
         </div>
