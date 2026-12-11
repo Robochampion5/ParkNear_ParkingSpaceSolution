@@ -1,8 +1,4 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  output: 'export',
-  images: {
-    unoptimized: true,
-  },
-};
+// Pin the tracing root: a stray lockfile higher up would otherwise be picked.
+const nextConfig = { outputFileTracingRoot: import.meta.dirname };
 export default nextConfig;
