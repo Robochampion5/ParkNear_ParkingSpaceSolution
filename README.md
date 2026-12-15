@@ -1,5 +1,7 @@
 # ParkNear — Parking, Reserved.
 
+**Live demo:** https://parknnear.vercel.app
+
 A demo web app for a Gemini-powered parking marketplace in Indian cities: find organized parking near your destination, book it before you leave, and list idle space to earn from it.
 
 Dark theme only, with signage-style Barlow type.
